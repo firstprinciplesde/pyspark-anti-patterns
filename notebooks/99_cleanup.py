@@ -9,4 +9,5 @@
 
 # COMMAND ----------
 
+print(f"Dropping {SCHEMA} and everything in it")
 spark.sql(f"DROP SCHEMA IF EXISTS {SCHEMA} CASCADE")

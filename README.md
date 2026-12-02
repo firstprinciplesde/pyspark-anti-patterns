@@ -87,7 +87,7 @@ Free Edition serverless, Spark 4.2.0, 10 million orders. Seconds are the middle 
 
 ## What it creates, and cost
 
-Everything goes into `workspace.pyspark_anti_patterns` (tables and one volume). No secrets or tokens are needed. Free Edition costs nothing but has a daily compute quota. Run `99_cleanup` when you are done. On a paid workspace, compute is billed.
+The schema name is set once, in `notebooks/00_helpers` (`SCHEMA`), and every notebook runs that first, so there is nothing to type. If your catalog isn't called `workspace`, change that one line. Everything goes into `workspace.pyspark_anti_patterns` (tables and one volume). No secrets or tokens are needed. Free Edition costs nothing but has a daily compute quota. Run `99_cleanup` when you are done. On a paid workspace, compute is billed.
 
 ## License
 
