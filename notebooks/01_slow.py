@@ -91,31 +91,3 @@ for n in [100, 500]:
         "wrong: withColumn in a loop": lambda: loop(n),
         "better: one select": lambda: one_select(n),
     })
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Mistake 4: letting Spark guess the schema, and carrying columns you do not use
-
-# COMMAND ----------
-
-CSV = "/Volumes/workspace/pyspark_anti_patterns/files/orders_csv"
-ddl = "order_id long, customer_id long, amount double, tax double, status string, country string, order_date date"
-
-def total(df):
-    return df.groupBy("country").agg(F.sum("amount"))
-
-compare("Mistake 4, CSV", {
-    "wrong: inferSchema": lambda: total(spark.read.option("header", True).option("inferSchema", True).csv(CSV)),
-    "better: schema in code": lambda: total(spark.read.option("header", True).schema(ddl).csv(CSV)),
-})
-
-# COMMAND ----------
-
-def save(df):
-    df.write.mode("overwrite").saveAsTable(f"{SCHEMA}.tmp_columns")
-
-compare("Mistake 4, columns", {
-    "wrong: write every column": lambda: save(t("orders")),
-    "better: write what is used": lambda: save(t("orders").select("order_id", "amount")),
-})

@@ -10,41 +10,7 @@
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Mistake 8: duplicate join keys
-
-# COMMAND ----------
-
-orders = t("orders").where("customer_id is not null")
-right = orders.agg(F.round(F.sum("amount")).alias("v")).first().v
-wrong = orders.join(t("customers"), "customer_id").agg(F.round(F.sum("amount")).alias("v")).first().v
-fixed = orders.join(t("customers").dropDuplicates(["customer_id"]), "customer_id").agg(F.round(F.sum("amount")).alias("v")).first().v
-print(f"true total      {right:>18,.0f}\nwrong, joined   {wrong:>18,.0f}\nbetter, deduped {fixed:>18,.0f}")
-t("customers").groupBy("customer_id").count().where("count > 1").agg(F.count(F.lit(1)).alias("duplicated_keys")).show()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Mistake 9: NULLs in filters and joins
-
-# COMMAND ----------
-
-o = t("orders")
-print("all orders                      ", f"{o.count():,}")
-print("cancelled                       ", f"{o.where(F.col('status') == 'cancelled').count():,}")
-print("wrong:  status != 'cancelled'   ", f"{o.where(F.col('status') != 'cancelled').count():,}")
-print("better: not eqNullSafe          ", f"{o.where(~F.col('status').eqNullSafe('cancelled')).count():,}")
-
-# COMMAND ----------
-
-a = spark.createDataFrame([(1, "x"), (None, "y")], "k int, left_value string")
-b = spark.createDataFrame([(1, "p"), (None, "q")], "k int, right_value string")
-print("wrong:  ==          ", a.join(b, a.k == b.k).count(), "row")
-print("better: eqNullSafe  ", a.join(b, a.k.eqNullSafe(b.k)).count(), "rows")
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Mistake 10: union matches by position
+# MAGIC ## Mistake 7: union matches by position
 
 # COMMAND ----------
 
@@ -58,7 +24,7 @@ for label, df in [("wrong: union", first.union(late)), ("better: unionByName", f
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Mistake 11: dropDuplicates to keep the latest row
+# MAGIC ## Mistake 8: dropDuplicates to keep the latest row
 
 # COMMAND ----------
 
@@ -78,7 +44,7 @@ for label, df in tries.items():
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Mistake 12: an overwrite that replaces the whole table
+# MAGIC ## Mistake 9: an overwrite that replaces the whole table
 
 # COMMAND ----------
 

@@ -12,12 +12,11 @@
 dbutils.widgets.text("rows", "10000000")
 ROWS = int(dbutils.widgets.get("rows"))
 spark.sql(f"CREATE SCHEMA IF NOT EXISTS {SCHEMA}")
-spark.sql(f"CREATE VOLUME IF NOT EXISTS {SCHEMA}.files")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Orders: about 1 in 100 has no customer, 1 in 50 has no status
+# MAGIC ## Orders: an amount, a tax, a status, a country and a date for every order
 
 # COMMAND ----------
 
@@ -34,19 +33,6 @@ orders = spark.range(ROWS).select(
     F.date_add(F.lit("2026-01-01"), (F.col("id") % 90).cast("int")).alias("order_date"),
 )
 orders.write.mode("overwrite").saveAsTable(f"{SCHEMA}.orders")
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Customers: 1,000 of them appear twice
-
-# COMMAND ----------
-
-customers = spark.range(100000).select(
-    F.col("id").alias("customer_id"),
-    F.concat(F.lit("customer_"), F.col("id")).alias("name"),
-)
-customers.unionByName(customers.where("customer_id < 1000")).write.mode("overwrite").saveAsTable(f"{SCHEMA}.customers")
 
 # COMMAND ----------
 
@@ -74,16 +60,6 @@ changes.repartition(8).write.mode("overwrite").saveAsTable(f"{SCHEMA}.order_chan
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC ## The same orders as CSV files
-
-# COMMAND ----------
-
-CSV = "/Volumes/workspace/pyspark_anti_patterns/files/orders_csv"
-t("orders").where(f"order_id < {ROWS // 5}").write.mode("overwrite").option("header", True).csv(CSV)
-
-# COMMAND ----------
-
-for name in ["orders", "customers", "orders_late", "order_changes"]:
+for name in ["orders", "orders_late", "order_changes"]:
     print(f"{name:<16} {t(name).count():>12,} rows")
 print("spark", spark.version)

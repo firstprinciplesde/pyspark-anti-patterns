@@ -9,7 +9,7 @@
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Mistake 5: pulling rows to the driver
+# MAGIC ## Mistake 4: pulling rows to the driver
 # MAGIC One million rows here. On the full table this is how drivers run out of memory.
 
 # COMMAND ----------
@@ -24,7 +24,7 @@ def loop_on_driver():
 def pandas_on_driver():
     small().toPandas().groupby("country")["amount"].sum()
 
-compare("Mistake 5", {
+compare("Mistake 4", {
     "wrong: collect() and a Python loop": loop_on_driver,
     "still on the driver: toPandas()": pandas_on_driver,
     "better: groupBy in Spark": lambda: small().groupBy("country").agg(F.sum("amount")),
@@ -33,14 +33,14 @@ compare("Mistake 5", {
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Mistake 6: a window with no partitionBy
+# MAGIC ## Mistake 5: a window with no partitionBy
 
 # COMMAND ----------
 
 everything = Window.orderBy("amount", "order_id")
 per_day = Window.partitionBy("order_date").orderBy("amount", "order_id")
 
-compare("Mistake 6", {
+compare("Mistake 5", {
     "wrong: one window over all rows": lambda: t("orders").withColumn("rank", F.row_number().over(everything)),
     "better: partitionBy a key": lambda: t("orders").withColumn("rank", F.row_number().over(per_day)),
 })
@@ -48,7 +48,7 @@ compare("Mistake 6", {
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Mistake 7: coalesce(1) to get one file
+# MAGIC ## Mistake 6: coalesce(1) to get one file
 
 # COMMAND ----------
 
@@ -58,7 +58,7 @@ def heavy():
         h = F.sha2(h, 256)
     return t("orders").withColumn("hash", h)
 
-compare("Mistake 7", {
+compare("Mistake 6", {
     "wrong: coalesce(1)": lambda: heavy().coalesce(1),
     "one file, work stays parallel: repartition(1)": lambda: heavy().repartition(1),
     "best: no single file": heavy,

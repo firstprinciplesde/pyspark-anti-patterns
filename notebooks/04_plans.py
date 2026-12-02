@@ -35,24 +35,15 @@ show("3 better: one select (5 columns)", base.select("*", *[(F.col("id") + i).al
 
 # COMMAND ----------
 
-CSV = "/Volumes/workspace/pyspark_anti_patterns/files/orders_csv"
-ddl = "order_id long, customer_id long, amount double, tax double, status string, country string, order_date date"
-show("4 wrong: inferSchema", spark.read.option("header", True).option("inferSchema", True).csv(CSV).groupBy("country").agg(F.sum("amount")))
-show("4 better: schema in code", spark.read.option("header", True).schema(ddl).csv(CSV).groupBy("country").agg(F.sum("amount")))
-show("4 wrong: every column", o)
-show("4 better: only what is used", o.select("order_id", "amount"))
-
-# COMMAND ----------
-
 small = o.where("order_id < 1000000").select("country", "amount")
-show("5 better: groupBy in Spark", small.groupBy("country").agg(F.sum("amount")))
+show("4 better: groupBy in Spark", small.groupBy("country").agg(F.sum("amount")))
 
 # COMMAND ----------
 
 everything = Window.orderBy("amount", "order_id")
 per_day = Window.partitionBy("order_date").orderBy("amount", "order_id")
-show("6 wrong: one window over all rows", o.withColumn("rank", F.row_number().over(everything)))
-show("6 better: partitionBy order_date", o.withColumn("rank", F.row_number().over(per_day)))
+show("5 wrong: one window over all rows", o.withColumn("rank", F.row_number().over(everything)))
+show("5 better: partitionBy order_date", o.withColumn("rank", F.row_number().over(per_day)))
 
 # COMMAND ----------
 
@@ -61,38 +52,27 @@ def heavy():
     for _ in range(4):
         h = F.sha2(h, 256)
     return o.withColumn("hash", h)
-show("7 wrong: coalesce(1)", heavy().coalesce(1))
-show("7 wrong: repartition(1)", heavy().repartition(1))
-show("7 better: normal write", heavy())
-
-# COMMAND ----------
-
-orders = o.where("customer_id is not null")
-show("8 wrong: join, then sum", orders.join(t("customers"), "customer_id").agg(F.sum("amount")))
-show("8 better: dedupe the small side first", orders.join(t("customers").dropDuplicates(["customer_id"]), "customer_id").agg(F.sum("amount")))
-
-# COMMAND ----------
-
-show("9 wrong: status != cancelled", o.where(F.col("status") != "cancelled"))
-show("9 better: not eqNullSafe", o.where(~F.col("status").eqNullSafe("cancelled")))
+show("6 wrong: coalesce(1)", heavy().coalesce(1))
+show("6 better: repartition(1)", heavy().repartition(1))
+show("6 best: no single file", heavy())
 
 # COMMAND ----------
 
 first = o.where("order_id < 1000")
 late = t("orders_late")
-show("10 wrong: union", first.union(late))
-show("10 better: unionByName", first.unionByName(late))
+show("7 wrong: union", first.union(late))
+show("7 better: unionByName", first.unionByName(late))
 
 # COMMAND ----------
 
 changes = t("order_changes")
 latest = Window.partitionBy("order_id").orderBy(F.col("version").desc())
-show("11 wrong: dropDuplicates", changes.orderBy(F.col("version").desc()).dropDuplicates(["order_id"]))
-show("11 better: row_number", changes.withColumn("n", F.row_number().over(latest)).where("n = 1"))
+show("8 wrong: dropDuplicates", changes.orderBy(F.col("version").desc()).dropDuplicates(["order_id"]))
+show("8 better: row_number", changes.withColumn("n", F.row_number().over(latest)).where("n = 1"))
 
 # COMMAND ----------
 
-print("=" * 20, "12 table history")
+print("=" * 20, "9 table history")
 if spark.catalog.tableExists(f"{SCHEMA}.orders_daily"):
     spark.sql(f"DESCRIBE HISTORY {SCHEMA}.orders_daily").select("version", "operation", "operationParameters").show(10, truncate=120)
 else:
@@ -120,13 +100,6 @@ def compact(title, df):
         line = re.sub(r"#\d+L?", "", line)
         print(re.sub(r"(\[.*)", "", line)[:110] if "Scan" in line or "Project" in line else line[:110])
 
-compact("7 better", heavy())
-compact("10 better", first.unionByName(late))
-compact("11 better", changes.withColumn("n", F.row_number().over(latest)).where("n = 1"))
-
-# COMMAND ----------
-
-compact("8 wrong", orders.join(t("customers"), "customer_id").agg(F.sum("amount")))
-compact("8 better", orders.join(t("customers").dropDuplicates(["customer_id"]), "customer_id").agg(F.sum("amount")))
-compact("4 wrong: write every column", o)
-compact("4 better: write what is used", o.select("order_id", "amount"))
+compact("6 better", heavy())
+compact("7 better", first.unionByName(late))
+compact("8 better", changes.withColumn("n", F.row_number().over(latest)).where("n = 1"))
