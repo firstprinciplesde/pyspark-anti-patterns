@@ -53,7 +53,7 @@ Free Edition serverless, Spark 4.2.0, 10 million orders. Seconds are the middle 
 |---|---|---|---|
 | 5 | `collect()` and a Python loop (1M rows) | 7.0 to 7.4 s | `groupBy`: 0.6 s (`toPandas`: 1.0 s) |
 | 6 | window with no `partitionBy` | 4.8 s | per-day window: 1.5 to 1.8 s |
-| 7 | `coalesce(1)` | 4.3 s | let Spark write: 0.8 s |
+| 7 | `coalesce(1)` for one file | 7.3 s | `repartition(1)`: 4.1 s (still one file); no single file: 1.5 s |
 
 ### Wrong results
 

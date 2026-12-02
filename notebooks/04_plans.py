@@ -57,7 +57,10 @@ show("6 better: partitionBy order_date", o.withColumn("rank", F.row_number().ove
 # COMMAND ----------
 
 def heavy():
-    return o.withColumn("hash", F.sha2(F.concat_ws("-", "order_id", "amount", "country"), 512))
+    h = F.concat_ws("-", "order_id", "amount", "country")
+    for _ in range(4):
+        h = F.sha2(h, 256)
+    return o.withColumn("hash", h)
 show("7 wrong: coalesce(1)", heavy().coalesce(1))
 show("7 wrong: repartition(1)", heavy().repartition(1))
 show("7 better: normal write", heavy())

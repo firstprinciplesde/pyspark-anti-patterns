@@ -53,10 +53,13 @@ compare("Mistake 6", {
 # COMMAND ----------
 
 def heavy():
-    return t("orders").withColumn("hash", F.sha2(F.concat_ws("-", "order_id", "amount", "country"), 512))
+    h = F.concat_ws("-", "order_id", "amount", "country")
+    for _ in range(4):
+        h = F.sha2(h, 256)
+    return t("orders").withColumn("hash", h)
 
 compare("Mistake 7", {
     "wrong: coalesce(1)": lambda: heavy().coalesce(1),
-    "repartition(1)": lambda: heavy().repartition(1),
-    "better: let Spark write": heavy,
+    "one file, work stays parallel: repartition(1)": lambda: heavy().repartition(1),
+    "best: no single file": heavy,
 })
