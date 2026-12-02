@@ -82,6 +82,7 @@ Free Edition serverless, Spark 4.2.0, 10 million orders. Seconds are the middle 
 | [`01_slow`](notebooks/01_slow.py) | mistakes 1 to 4 |
 | [`02_memory`](notebooks/02_memory.py) | mistakes 5 to 7 |
 | [`03_wrong_results`](notebooks/03_wrong_results.py) | mistakes 8 to 12 |
+| [`04_plans`](notebooks/04_plans.py) | `explain()` of the wrong and the better version of each mistake (read-only, writes nothing) |
 | [`99_cleanup`](notebooks/99_cleanup.py) | drops the mock schema |
 
 ## What it creates, and cost
