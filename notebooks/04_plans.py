@@ -90,7 +90,10 @@ show("11 better: row_number", changes.withColumn("n", F.row_number().over(latest
 # COMMAND ----------
 
 print("=" * 20, "12 table history")
-spark.sql(f"DESCRIBE HISTORY {SCHEMA}.orders_daily").select("version", "operation", "operationParameters").show(10, truncate=120)
+if spark.catalog.tableExists(f"{SCHEMA}.orders_daily"):
+    spark.sql(f"DESCRIBE HISTORY {SCHEMA}.orders_daily").select("version", "operation", "operationParameters").show(10, truncate=120)
+else:
+    print("orders_daily does not exist yet: run 03_wrong_results first, then run this cell again")
 
 # COMMAND ----------
 
@@ -117,3 +120,10 @@ def compact(title, df):
 compact("7 better", heavy())
 compact("10 better", first.unionByName(late))
 compact("11 better", changes.withColumn("n", F.row_number().over(latest)).where("n = 1"))
+
+# COMMAND ----------
+
+compact("8 wrong", orders.join(t("customers"), "customer_id").agg(F.sum("amount")))
+compact("8 better", orders.join(t("customers").dropDuplicates(["customer_id"]), "customer_id").agg(F.sum("amount")))
+compact("4 wrong: write every column", o)
+compact("4 better: write what is used", o.select("order_id", "amount"))
