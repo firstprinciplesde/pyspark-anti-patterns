@@ -6,7 +6,7 @@
 
 [Databricks Free Edition](https://signup.databricks.com/) · [Databricks 101 video](https://youtu.be/SelEvwHQQ2Y) · [10 platform anti-patterns video](https://youtu.be/7AuO5Wj-GOU)
 
-Code for the First Principles Data Engineering video. [All video code](../README.md)
+Code for the First Principles Data Engineering video.
 
 </div>
 
@@ -21,7 +21,7 @@ flowchart LR
 
 1. Sign up for [Databricks Free Edition](https://signup.databricks.com/).
 2. In your workspace, create a **Git folder** with this repo's URL.
-3. Open `pyspark-anti-patterns/notebooks/00_setup` and **Run all**. It makes 10 million mock orders (change the `rows` widget for less).
+3. Open `notebooks/00_setup` and **Run all**. It makes 10 million mock orders (change the `rows` widget for less).
 4. Run `01_slow`, `02_memory` and `03_wrong_results`.
 
 Each timed pair prints like this:
