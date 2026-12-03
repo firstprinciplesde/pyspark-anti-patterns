@@ -46,8 +46,8 @@ t("orders").withColumn("size", builtin).explain()
 # COMMAND ----------
 
 def report():
-    return (t("orders").join(t("customers").dropDuplicates(["customer_id"]), "customer_id")
-            .groupBy("country", "name").agg(F.sum("amount").alias("total")))
+    return (t("orders").where("customer_id is not null")
+            .groupBy("customer_id").agg(F.sum("amount").alias("total")))
 
 def with_debug_actions():
     df = report()
