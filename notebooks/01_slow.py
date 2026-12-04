@@ -1,7 +1,8 @@
 # Databricks notebook source
 # MAGIC %md
 # MAGIC # Slow code
-# MAGIC Every pair runs three times after a warm-up. The number is the middle run.
+# MAGIC Each way has its own cell. Open **See performance** under a cell for its query profile. The timing cell comes last.
+# MAGIC Timing cells warm up once, then take the middle of the runs.
 
 # COMMAND ----------
 
@@ -27,16 +28,51 @@ def size_pandas(amount: pd.Series) -> pd.Series:
 
 builtin = F.when(F.col("amount") > 250, "large").otherwise("small")
 
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### Wrong: Python UDF
+
+# COMMAND ----------
+
+df = t("orders").withColumn("size", size_udf("amount"))
+df.explain()
+noop(df)
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### Middle: pandas UDF
+
+# COMMAND ----------
+
+df = t("orders").withColumn("size", size_pandas("amount"))
+df.explain()
+noop(df)
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### Better: built-in when()
+
+# COMMAND ----------
+
+df = t("orders").withColumn("size", builtin)
+df.explain()
+noop(df)
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### Timing
+
+# COMMAND ----------
+
 compare("Mistake 1", {
     "wrong: Python UDF": lambda: t("orders").withColumn("size", size_udf("amount")),
     "pandas UDF": lambda: t("orders").withColumn("size", size_pandas("amount")),
     "better: built-in when()": lambda: t("orders").withColumn("size", builtin),
 })
-
-# COMMAND ----------
-
-t("orders").withColumn("size", size_udf("amount")).explain()
-t("orders").withColumn("size", builtin).explain()
 
 # COMMAND ----------
 
@@ -49,6 +85,50 @@ def report():
     return (t("orders").where("customer_id is not null")
             .groupBy("customer_id").agg(F.sum("amount").alias("total")))
 
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### Wrong: count, peek, count, then write
+# MAGIC See performance lists one query per action.
+
+# COMMAND ----------
+
+df = report()
+df.count()
+df.limit(5).collect()
+df.count()
+noop(df)
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### Better: just write
+
+# COMMAND ----------
+
+df = report()
+df.explain()
+noop(df)
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### Better: the row count from the same run
+
+# COMMAND ----------
+
+from pyspark.sql import Observation
+seen = Observation("write")
+noop(report().observe(seen, F.count(F.lit(1)).alias("rows")))
+print("row count without an extra action:", seen.get["rows"])
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### Timing
+
+# COMMAND ----------
+
 def with_debug_actions():
     df = report()
     df.count()
@@ -60,13 +140,6 @@ compare("Mistake 2", {
     "wrong: count, take, count, then write": with_debug_actions,
     "better: just write": report,
 })
-
-# COMMAND ----------
-
-from pyspark.sql import Observation
-seen = Observation("write")
-report().observe(seen, F.count(F.lit(1)).alias("rows")).write.format("noop").mode("overwrite").save()
-print("row count without an extra action:", seen.get["rows"])
 
 # COMMAND ----------
 
@@ -86,8 +159,54 @@ def loop(n):
 def one_select(n):
     return base.select("*", *[(F.col("id") + i).alias(f"c{i}") for i in range(n)])
 
-for n in [100, 500]:
-    compare(f"Mistake 3, {n} columns", {
-        "wrong: withColumn in a loop": lambda: loop(n),
-        "better: one select": lambda: one_select(n),
-    })
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### The two plans, at 5 columns
+
+# COMMAND ----------
+
+loop(5).explain()
+one_select(5).explain()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### Wrong: loop, 100 columns
+
+# COMMAND ----------
+
+noop(loop(100))
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### Better: one select, 100 columns
+
+# COMMAND ----------
+
+noop(one_select(100))
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### Wrong: loop, 500 columns
+# MAGIC About 45 seconds.
+
+# COMMAND ----------
+
+start = time.perf_counter()
+df = loop(500)
+built = time.perf_counter()
+noop(df)
+print(f"building the DataFrame {built - start:6.1f} s")
+print(f"running it             {time.perf_counter() - built:6.1f} s")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### Better: one select, 500 columns
+
+# COMMAND ----------
+
+noop(one_select(500))

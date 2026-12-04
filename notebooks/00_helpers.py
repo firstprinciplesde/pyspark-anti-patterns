@@ -7,10 +7,13 @@ SCHEMA = "workspace.pyspark_anti_patterns"
 def t(name):
     return spark.table(f"{SCHEMA}.{name}")
 
+def noop(df):
+    df.write.format("noop").mode("overwrite").save()
+
 def run(work):
     out = work()
     if out is not None:
-        out.write.format("noop").mode("overwrite").save()
+        noop(out)
 
 def compare(title, variants, runs=3):
     for work in variants.values():
