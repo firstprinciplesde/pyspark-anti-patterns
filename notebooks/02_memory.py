@@ -46,7 +46,6 @@ small().toPandas().groupby("country")["amount"].sum()
 # COMMAND ----------
 
 df = small().groupBy("country").agg(F.sum("amount"))
-df.explain()
 df.show()
 
 # COMMAND ----------
@@ -88,7 +87,6 @@ per_day = Window.partitionBy("order_date").orderBy("amount", "order_id")
 # COMMAND ----------
 
 df = t("orders").withColumn("rank", F.row_number().over(everything))
-df.explain()
 noop(df)
 
 # COMMAND ----------
@@ -99,7 +97,6 @@ noop(df)
 # COMMAND ----------
 
 df = t("orders").withColumn("rank", F.row_number().over(per_day))
-df.explain()
 noop(df)
 
 # COMMAND ----------
@@ -135,7 +132,6 @@ def heavy():
 # COMMAND ----------
 
 df = heavy().coalesce(1)
-df.explain()
 noop(df)
 
 # COMMAND ----------
@@ -146,7 +142,6 @@ noop(df)
 # COMMAND ----------
 
 df = heavy().repartition(1)
-df.explain()
 noop(df)
 
 # COMMAND ----------
@@ -157,7 +152,6 @@ noop(df)
 # COMMAND ----------
 
 df = heavy()
-df.explain()
 noop(df)
 
 # COMMAND ----------

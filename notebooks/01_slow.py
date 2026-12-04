@@ -36,7 +36,6 @@ builtin = F.when(F.col("amount") > 250, "large").otherwise("small")
 # COMMAND ----------
 
 df = t("orders").withColumn("size", size_udf("amount"))
-df.explain()
 noop(df)
 
 # COMMAND ----------
@@ -47,7 +46,6 @@ noop(df)
 # COMMAND ----------
 
 df = t("orders").withColumn("size", size_pandas("amount"))
-df.explain()
 noop(df)
 
 # COMMAND ----------
@@ -58,7 +56,6 @@ noop(df)
 # COMMAND ----------
 
 df = t("orders").withColumn("size", builtin)
-df.explain()
 noop(df)
 
 # COMMAND ----------
@@ -107,7 +104,6 @@ noop(df)
 # COMMAND ----------
 
 df = report()
-df.explain()
 noop(df)
 
 # COMMAND ----------
@@ -158,16 +154,6 @@ def loop(n):
 
 def one_select(n):
     return base.select("*", *[(F.col("id") + i).alias(f"c{i}") for i in range(n)])
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ### The two plans, at 5 columns
-
-# COMMAND ----------
-
-loop(5).explain()
-one_select(5).explain()
 
 # COMMAND ----------
 

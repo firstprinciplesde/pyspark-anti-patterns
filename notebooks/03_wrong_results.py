@@ -139,3 +139,12 @@ print(f"after RESTORE {spark.table(target).count():>10,}")
 
 one_day.write.mode("overwrite").option("replaceWhere", "order_date = '2026-01-05'").saveAsTable(target)
 print(f"after replaceWhere {spark.table(target).count():>10,}")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### What the table history shows
+
+# COMMAND ----------
+
+display(spark.sql(f"DESCRIBE HISTORY {target}").select("version", "operation", "operationParameters"))
